@@ -21,9 +21,16 @@
 7. Aucune clé primaire dupliquée, référence non nulle orpheline ou incohérence `total_goals != home_goals + away_goals` n’a été détectée. Cela ne supprime pas les défauts métier précédents.
 8. Le rapport décrit un modèle et un ETL plus complets que les seules sources disponibles. Les jobs Talend et les formules DAX complètes ne sont pas livrés en fichiers texte.
 
+## Import MySQL (ajout ultérieur)
+
+- `01-schema.sql`, `02-data.sql`, `04-views.sql` puis `03-checks.sql` importés et exécutés dans un serveur MariaDB local (collation adaptée) puis en CI sur MySQL 8.0.
+- Effectifs retrouvés : 52 matchs, 24 équipes, 8 stades, 555 joueurs, 121 buts ; 9 matchs sans stade, 73 statistiques joueurs sans équipe.
+- `vw_team_summary` : 104 participations (2 × 52 matchs) et 121 buts marqués = 121 buts encaissés.
+- `vw_player_stats` : plus aucune ligne sans équipe (73 complétées depuis `dim_player`).
+
 ## Contrôles non effectués
 
-L’import dans un moteur MySQL réel, l’ouverture du PBIX dans Power BI Desktop et son actualisation ne sont pas validés. Le modèle binaire compressé du PBIX n’a pas été décodé : l’absence de secrets n’est pas certifiée pour ce contenu. Aucun mot de passe évident n’a été détecté dans le texte du rapport ou le layout Power BI inspecté.
+L’ouverture du PBIX dans Power BI Desktop et son actualisation ne sont pas validés. Le modèle binaire compressé du PBIX n’a pas été décodé : l’absence de secrets n’est pas certifiée pour ce contenu. Aucun mot de passe évident n’a été détecté dans le texte du rapport ou le layout Power BI inspecté.
 
 Les fichiers originaux et leur modèle ont été préservés. Cette livraison est une organisation documentée du projet, pas une correction complète de ses données ni une reconstruction des jobs ETL.
 

@@ -77,6 +77,7 @@ data/raw/               Quatre CSV d’origine, non modifiés
 database/01-schema.sql  Création d’une nouvelle base de démonstration
 database/02-data.sql    Données extraites des dumps fournis
 database/03-checks.sql  Requêtes de contrôle MySQL
+database/04-views.sql   Vues d’analyse (matchs, bilan des équipes, joueurs)
 database/tables/        Sept dumps SQL originaux
 powerbi/afcon-2025.pbix Rapport Power BI original renommé
 docs/                   Rapport, architecture, dictionnaire et audit
@@ -98,6 +99,12 @@ Dans MySQL Workbench, sur un serveur **MySQL 8.0 ou compatible avec la collation
 1. Ouvrir et exécuter `database/01-schema.sql` **en arrêtant à la première erreur**. Il crée `afcon_2025_demo` et ses sept tables. Si cette base existe déjà, ne pas continuer : utiliser un nouveau nom dans les deux scripts ou un serveur de test.
 2. Exécuter `database/02-data.sql` une seule fois dans cette base neuve.
 3. Exécuter `database/03-checks.sql` pour examiner les effectifs et anomalies.
+4. Facultatif : exécuter `database/04-views.sql` pour créer trois vues d’analyse sans modifier les données :
+   - `vw_matches` : matchs avec équipes, résultat et stade, y compris les 9 matchs sans stade (« Non renseigné ») ;
+   - `vw_team_summary` : victoires, nuls, défaites et buts par équipe, **recalculés à partir des matchs** (le CSV `teams` étant une copie de celui des matchs) ;
+   - `vw_player_stats` : statistiques joueurs avec l’équipe complétée depuis `dim_player` pour les 73 lignes sans `team_id`, la colonne `team_source` indiquant l’origine.
+
+L’import de ces quatre scripts est vérifié automatiquement sur MySQL 8.0 par GitHub Actions à chaque push.
 
 Ces scripts ne suppriment aucune base existante. Les dumps de `database/tables/` contiennent, eux, des `DROP TABLE` d’origine : ils sont conservés pour traçabilité et ne sont pas le chemin d’installation recommandé.
 
@@ -109,7 +116,9 @@ Python 3.10+ suffit, sans installation de bibliothèque :
 python scripts/validate_data.py
 ```
 
-Le script lit les CSV et les valeurs des dumps, réalise des contrôles dans une base SQLite en mémoire et écrit `docs/data-quality.json`. Il ne se connecte pas à MySQL et ne valide pas l’exécution du DDL MySQL.
+Le script lit les CSV et les valeurs des dumps, réalise des contrôles dans une base SQLite en mémoire et écrit `docs/data-quality.json`. Il ne se connecte pas à MySQL ; l’exécution du DDL MySQL est vérifiée séparément par la CI.
+
+`python scripts/validate_data.py --check` n’écrit rien et échoue si le rapport enregistré ne correspond plus aux données (utilisé en CI).
 
 ## Qualité des données et limites
 
