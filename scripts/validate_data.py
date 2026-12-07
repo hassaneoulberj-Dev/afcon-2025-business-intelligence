@@ -77,8 +77,26 @@ def audit():
     return report
 
 
-if __name__=='__main__':
+def main(argv=None):
+    import argparse
+    import sys
+    parser=argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--check',action='store_true',
+        help='Ne rien écrire ; échouer si le résultat diffère de docs/data-quality.json (utilisé en CI).')
+    args=parser.parse_args(argv)
     output=ROOT/'docs/data-quality.json'
     result=audit()
+    if args.check:
+        expected=json.loads(output.read_text(encoding='utf-8'))
+        if expected!=result:
+            print('Les données ont changé : relancer scripts/validate_data.py et vérifier docs/data-quality.json.',file=sys.stderr)
+            return 1
+        print('docs/data-quality.json est à jour.')
+        return 0
     output.write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
     print(json.dumps(result,indent=2,ensure_ascii=True))
+    return 0
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

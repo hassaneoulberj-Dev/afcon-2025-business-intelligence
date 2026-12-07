@@ -1,0 +1,44 @@
+name: Data checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  offline-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Audit hors ligne (CSV et dumps SQL)
+        run: python scripts/validate_data.py --check
+
+  mysql-import:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-root"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Importer le schéma, les données et les vues
+        run: |
+          for f in 01-schema.sql 02-data.sql 04-views.sql; do
+            mysql -h 127.0.0.1 -uroot -pci-root --default-character-set=utf8mb4 < "database/$f"
+          done
+      - name: Contrôles de qualité
+        run: mysql -h 127.0.0.1 -uroot -pci-root --table < database/03-checks.sql
+      - name: Vérifier les totaux attendus
+        run: |
+          q() { mysql -h 127.0.0.1 -uroot -pci-root -N -B afcon_2025_demo -e "$1"; }
+          test "$(q 'SELECT COUNT(*) FROM fact_matches')" = 52
+          test "$(q 'SELECT SUM(total_goals) FROM fact_matches')" = 121
+          test "$(q 'SELECT SUM(goals_for) FROM vw_team_summary')" = 121
+          test "$(q 'SELECT COUNT(*) FROM vw_player_stats WHERE team_id IS NULL')" = 0
